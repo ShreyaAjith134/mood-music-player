@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mood Music Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Mood Music Player</h1>
+
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas" hidden></canvas>
+  <button id="detectBtn">Detect my mood</button>
+
+  <p id="mood"></p>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const moodEl = document.getElementById("mood");
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => video.srcObject = stream);
+
+    document.getElementById("detectBtn").onclick = async () => {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      const image = canvas.toDataURL("image/jpeg", 0.9);
+
+      const res = await fetch("/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image })
+      });
+      const data = await res.json();
+      moodEl.textContent = data.emotion || data.error;
+    };
+  </script>
+</body>
+</html>

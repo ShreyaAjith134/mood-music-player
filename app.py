@@ -5,6 +5,7 @@ import numpy as np
 from flask import Flask, jsonify, request, send_from_directory
 
 from detect import detect_emotion
+from spotify import get_tracks
 
 app = Flask(__name__, static_folder="frontend", static_url_path="")
 
@@ -29,6 +30,12 @@ def detect():
         return jsonify({"error": "No face detected"}), 400
     emotion, confidence = result
     return jsonify({"emotion": emotion, "confidence": confidence})
+
+
+@app.route("/recommend")
+def recommend():
+    mood = request.args.get("mood", "Neutral")
+    return jsonify({"mood": mood, "tracks": get_tracks(mood)})
 
 
 if __name__ == "__main__":

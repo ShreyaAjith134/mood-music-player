@@ -7,35 +7,79 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Mood Music Player</h1>
+  <main>
+    <header>
+      <h1>Mood Music Player</h1>
+      <p class="sub">Look at the camera, hit the button, get songs for your mood.</p>
+    </header>
 
-  <video id="video" autoplay playsinline></video>
-  <canvas id="canvas" hidden></canvas>
-  <button id="detectBtn">Detect my mood</button>
+    <section class="camera">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas" hidden></canvas>
+      <button id="detectBtn">Detect my mood</button>
+    </section>
 
-  <p id="mood"></p>
+    <section id="result" hidden>
+      <div class="mood-badge">
+        <span id="moodEmoji"></span>
+        <div>
+          <h2 id="moodName"></h2>
+          <p id="moodConf"></p>
+        </div>
+      </div>
+      <div id="tracks"></div>
+    </section>
+  </main>
 
   <script>
+    const EMOJI = {
+      Happiness: "😄", Sadness: "😢", Anger: "😠", Fear: "😨",
+      Surprise: "😲", Disgust: "🤢", Contempt: "😒", Neutral: "😐"
+    };
+
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
-    const moodEl = document.getElementById("mood");
+    const btn = document.getElementById("detectBtn");
 
     navigator.mediaDevices.getUserMedia({ video: true })
       .then(stream => video.srcObject = stream);
 
-    document.getElementById("detectBtn").onclick = async () => {
+    function grabFrame() {
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       canvas.getContext("2d").drawImage(video, 0, 0);
-      const image = canvas.toDataURL("image/jpeg", 0.9);
+      return canvas.toDataURL("image/jpeg", 0.9);
+    }
 
+    function showTracks(tracks) {
+      const box = document.getElementById("tracks");
+      box.innerHTML = "";
+      for (const t of tracks) {
+        const frame = document.createElement("iframe");
+        frame.src = `https://open.spotify.com/embed/track/${t.id}`;
+        frame.height = 80;
+        frame.allow = "encrypted-media";
+        frame.loading = "lazy";
+        box.appendChild(frame);
+      }
+    }
+
+    btn.onclick = async () => {
       const res = await fetch("/detect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image })
+        body: JSON.stringify({ image: grabFrame() })
       });
       const data = await res.json();
-      moodEl.textContent = data.emotion || data.error;
+
+      document.getElementById("result").hidden = false;
+      document.getElementById("moodEmoji").textContent = EMOJI[data.emotion] || "🙂";
+      document.getElementById("moodName").textContent = data.emotion;
+      document.getElementById("moodConf").textContent = `${Math.round(data.confidence * 100)}% sure`;
+      document.body.dataset.mood = data.emotion;
+
+      const rec = await fetch(`/recommend?mood=${data.emotion}`).then(r => r.json());
+      showTracks(rec.tracks);
     };
   </script>
 </body>

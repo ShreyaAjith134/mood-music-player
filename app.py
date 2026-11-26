@@ -24,10 +24,17 @@ def index():
 
 @app.route("/detect", methods=["POST"])
 def detect():
-    frame = decode_image(request.json["image"])
+    data = request.get_json(silent=True) or {}
+    try:
+        frame = decode_image(data["image"])
+    except (KeyError, ValueError, TypeError):
+        frame = None
+    if frame is None:
+        return jsonify({"error": "Invalid image"}), 400
+
     result = detect_emotion(frame)
     if result is None:
-        return jsonify({"error": "No face detected"}), 400
+        return jsonify({"error": "No face detected, try facing the camera with better lighting"}), 400
     emotion, confidence = result
     return jsonify({"emotion": emotion, "confidence": confidence})
 
@@ -35,7 +42,12 @@ def detect():
 @app.route("/recommend")
 def recommend():
     mood = request.args.get("mood", "Neutral")
-    return jsonify({"mood": mood, "tracks": get_tracks(mood)})
+    try:
+        tracks = get_tracks(mood)
+    except Exception as e:
+        app.logger.error("spotify error: %s", e)
+        return jsonify({"error": "Couldn't reach Spotify. Check your .env credentials."}), 503
+    return jsonify({"mood": mood, "tracks": tracks})
 
 
 if __name__ == "__main__":

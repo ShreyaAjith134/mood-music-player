@@ -17,6 +17,7 @@
       <video id="video" autoplay playsinline muted></video>
       <canvas id="canvas" hidden></canvas>
       <button id="detectBtn">Detect my mood</button>
+      <p id="status"></p>
     </section>
 
     <section id="result" hidden>
@@ -40,9 +41,14 @@
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
     const btn = document.getElementById("detectBtn");
+    const statusEl = document.getElementById("status");
 
     navigator.mediaDevices.getUserMedia({ video: true })
-      .then(stream => video.srcObject = stream);
+      .then(stream => video.srcObject = stream)
+      .catch(() => {
+        statusEl.textContent = "Couldn't access the camera. Check browser permissions.";
+        btn.disabled = true;
+      });
 
     function grabFrame() {
       canvas.width = video.videoWidth;
@@ -65,21 +71,34 @@
     }
 
     btn.onclick = async () => {
-      const res = await fetch("/detect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: grabFrame() })
-      });
-      const data = await res.json();
+      btn.disabled = true;
+      statusEl.textContent = "Reading your face...";
+      try {
+        const res = await fetch("/detect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: grabFrame() })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
 
-      document.getElementById("result").hidden = false;
-      document.getElementById("moodEmoji").textContent = EMOJI[data.emotion] || "🙂";
-      document.getElementById("moodName").textContent = data.emotion;
-      document.getElementById("moodConf").textContent = `${Math.round(data.confidence * 100)}% sure`;
-      document.body.dataset.mood = data.emotion;
+        document.getElementById("result").hidden = false;
+        document.getElementById("moodEmoji").textContent = EMOJI[data.emotion] || "🙂";
+        document.getElementById("moodName").textContent = data.emotion;
+        document.getElementById("moodConf").textContent = `${Math.round(data.confidence * 100)}% sure`;
+        document.body.dataset.mood = data.emotion;
 
-      const rec = await fetch(`/recommend?mood=${data.emotion}`).then(r => r.json());
-      showTracks(rec.tracks);
+        statusEl.textContent = "Finding songs...";
+        const r = await fetch(`/recommend?mood=${encodeURIComponent(data.emotion)}`);
+        const rec = await r.json();
+        if (!r.ok) throw new Error(rec.error);
+        showTracks(rec.tracks);
+        statusEl.textContent = "";
+      } catch (err) {
+        statusEl.textContent = err.message || "Something went wrong, try again.";
+      } finally {
+        btn.disabled = false;
+      }
     };
   </script>
 </body>

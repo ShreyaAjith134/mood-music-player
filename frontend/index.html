@@ -20,7 +20,9 @@
       <p id="status"></p>
     </section>
 
-    <section id="result" hidden>
+    <section class="panel">
+      <p id="placeholder">no mood yet</p>
+      <div id="result" hidden>
       <div class="mood-badge">
         <span id="moodEmoji"></span>
         <div>
@@ -29,6 +31,7 @@
         </div>
       </div>
       <div id="tracks"></div>
+      </div>
     </section>
   </main>
 
@@ -83,6 +86,7 @@
         if (!res.ok) throw new Error(data.error);
 
         document.getElementById("result").hidden = false;
+        document.getElementById("placeholder").hidden = true;
         document.getElementById("moodEmoji").textContent = EMOJI[data.emotion] || "🙂";
         document.getElementById("moodName").textContent = data.emotion;
         document.getElementById("moodConf").textContent = `${Math.round(data.confidence * 100)}% sure`;

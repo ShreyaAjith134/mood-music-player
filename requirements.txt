@@ -1,4 +1,4 @@
-opencv-python>=4.8,<5  # opencv 5 dropped CascadeClassifier
+opencv-python>=4.8,<5
 numpy>=1.24
 hsemotion-onnx>=0.3
 onnxruntime>=1.16

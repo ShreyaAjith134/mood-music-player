@@ -7,7 +7,6 @@ from spotipy.oauth2 import SpotifyClientCredentials
 
 load_dotenv()
 
-# hsemotion gives one of these 8 labels
 MOOD_GENRES = {
     "Happiness": ["pop", "dance", "happy"],
     "Sadness": ["acoustic", "sad", "piano"],
@@ -38,7 +37,6 @@ def get_tracks(mood, limit=8):
     sp = get_client()
     tracks, seen = [], set()
     for genre in genres:
-        # random offset so the same mood doesn't always give the same songs
         res = sp.search(q=f'genre:"{genre}"', type="track", limit=10, offset=random.randint(0, 50))
         for t in res["tracks"]["items"]:
             if t["id"] in seen:

@@ -7,7 +7,6 @@ _face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_front
 
 
 def get_recognizer():
-    # load the model lazily, it takes a couple of seconds
     global _fer
     if _fer is None:
         _fer = HSEmotionRecognizer(model_name="enet_b0_8_best_afew")
@@ -20,7 +19,6 @@ def find_faces(frame):
 
 
 def detect_emotion(frame):
-    """Returns (emotion, confidence) for the biggest face in a BGR frame, or None if no face."""
     faces = find_faces(frame)
     if len(faces) == 0:
         return None

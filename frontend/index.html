@@ -10,7 +10,7 @@
   <main>
     <header>
       <h1>Mood Music Player</h1>
-      <p class="sub">Look at the camera, hit the button, get songs for your mood.</p>
+      <p class="sub">songs based on your face</p>
     </header>
 
     <section class="camera">
@@ -49,7 +49,7 @@
     navigator.mediaDevices.getUserMedia({ video: true })
       .then(stream => video.srcObject = stream)
       .catch(() => {
-        statusEl.textContent = "Couldn't access the camera. Check browser permissions.";
+        statusEl.textContent = "camera not available";
         btn.disabled = true;
       });
 
@@ -75,7 +75,7 @@
 
     btn.onclick = async () => {
       btn.disabled = true;
-      statusEl.textContent = "Reading your face...";
+      statusEl.textContent = "detecting...";
       try {
         const res = await fetch("/detect", {
           method: "POST",
@@ -92,14 +92,14 @@
         document.getElementById("moodConf").textContent = `${Math.round(data.confidence * 100)}% sure`;
         document.body.dataset.mood = data.emotion;
 
-        statusEl.textContent = "Finding songs...";
+        statusEl.textContent = "loading songs...";
         const r = await fetch(`/recommend?mood=${encodeURIComponent(data.emotion)}`);
         const rec = await r.json();
         if (!r.ok) throw new Error(rec.error);
         showTracks(rec.tracks);
         statusEl.textContent = "";
       } catch (err) {
-        statusEl.textContent = err.message || "Something went wrong, try again.";
+        statusEl.textContent = err.message || "something went wrong";
       } finally {
         btn.disabled = false;
       }

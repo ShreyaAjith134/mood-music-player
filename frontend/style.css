@@ -128,7 +128,6 @@ button:disabled { opacity: 0.5; cursor: wait; transform: none; }
   #tracks { overflow: visible; }
 }
 
-/* selfie view feels more natural mirrored */
 video { transform: scaleX(-1); }
 
 #status { min-height: 1.2em; margin: 0; opacity: 0.8; }
